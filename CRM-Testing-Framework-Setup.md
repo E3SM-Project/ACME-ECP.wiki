@@ -34,6 +34,8 @@ crm_accel_factor = 2.
 crm_accel_uv = .true.
 eof
 
+./case.setup
+
 cd ..
 
 CASE=sp1vfast3d_baseline
@@ -57,6 +59,8 @@ use_crm_accel = .true.
 crm_accel_factor = 2.
 crm_accel_uv = .true.
 eof
+
+./case.setup
 ```
 
 ## Change compiler flags to `-O0`
@@ -65,7 +69,7 @@ eof
 cd sp1vfast2d_baseline
 ```
 
-Now change `Macros.cmake` from:
+Now change the `gnu` compiler flags to use `-O0` when `("${DEBUG}" STREQUAL "FALSE")` in `Macros.cmake`. This will change it from:
 
 ```cmake
  70 if("${COMPILER}" STREQUAL "gnu")
