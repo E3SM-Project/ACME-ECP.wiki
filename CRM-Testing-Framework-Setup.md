@@ -2,7 +2,11 @@
 
 ## Create the baseline cases
 
-The following script, which I call `baselines.sh` will create the baseline cases for you
+First, you need to checkout the branch that makes the GNU compiler work with the `summit-cpu` machine file:
+
+`git checkout mrnorman/machine-file/revive-gnu-summit-cpu`
+
+The following script, which I call `baselines.sh` will create the baseline cases for you:
 
 ```bash
 E3SM_HOME=~/ACME-ECP
@@ -178,3 +182,36 @@ cd ../sp1vfast3d_baseline
 ./case.submit
 ```
 
+## Copy the `-O3` baselines to the case directory
+
+```bash
+cd ../sp1vfast2d_baseline
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast2d_baseline/run/sp1vfast2d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO3.nc
+cd ../sp1vfasted_baseline
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast3d_baseline/run/sp1vfast3d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc
+```
+
+# Create a netcdf-capable python environment
+
+If you do not already have a netcdf environment with the netcdf4 module, you'll need to create an anaconda environment with the following commands on Summit:
+
+```bash
+module load python/3.7.0-anaconda3-5.3.0
+conda create -n netcdf python=3.7 openssl=1.1.1b numpy netcdf4 xarray
+```
+
+You only need to create this once for all time, and from then on, you can load it with:
+
+```bash
+module load python/3.7.0-anaconda3-5.3.0
+source activate netcdf
+```
+
+Note that you cannot have this loaded when you run `./case.*` scripts in E3SM because it interferes with those python scripts and usually causes them to fail.
+
+## Verify your netcdf python environment, and verity that the `-O0` and `-O3` files are actually different
+
+```
+cd ../sp1vfast2d_baseline
+
+```
