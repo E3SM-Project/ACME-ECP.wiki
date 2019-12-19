@@ -321,6 +321,8 @@ The following script will run the regressions and check the answer for you. You 
 #BSUB -e regdim23.%J
 #BSUB -alloc_flags gpumps
 
+date
+
 # Set your netcdf-capable python env here
 python_env=rrtmgp-env
 
@@ -403,5 +405,7 @@ if [[ $dim3 -eq 1 ]]; then
   module rm python
   echo ""
 fi
+
+date
 ```
 
