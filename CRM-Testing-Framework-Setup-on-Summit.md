@@ -4,7 +4,16 @@
 
 First, you need to checkout the branch that makes the GNU compiler work with the `summit-cpu` machine file:
 
-`git checkout mrnorman/machine-file/revive-gnu-summit-cpu`
+```
+git checkout mrnorman/machine-file/revive-gnu-summit-cpu
+```
+
+Also, for convenience, you'll want to specify your project on Summit and the root path for ACME-ECP with an environment variable, for example:
+
+```
+export PROJ=cli115
+export E3SMHOME=/ccs/home/$USER/ACME-ECP
+```
 
 The following script, which I call `baselines.sh` will create the baseline cases for you:
 
@@ -212,6 +221,13 @@ Note that you cannot have this loaded when you run `./case.*` scripts in E3SM be
 ## Verify your netcdf python environment, and verity that the `-O0` and `-O3` files are actually different
 
 ```
+module load python/3.7.0-anaconda3-5.3.0
+source activate netcdf
 cd ../sp1vfast2d_baseline
-
+python $E3SMHOME/cime/tools/nccmp/nccmp.py ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO0.nc ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO3.nc
+cd ../sp1vfast3d_baseline
+python $E3SMHOME/cime/tools/nccmp/nccmp.py ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc
+source deactivate
 ```
+
+
