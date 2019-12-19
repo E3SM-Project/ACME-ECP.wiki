@@ -15,7 +15,7 @@ export PROJ=cli115
 export E3SMHOME=/ccs/home/$USER/ACME-ECP
 ```
 
-The following script, which I call `baselines.sh` will create the baseline cases for you:
+The following script, which I call `create_baselines.sh` will create the baseline cases for you:
 
 ```bash
 E3SM_HOME=~/ACME-ECP
@@ -238,4 +238,170 @@ python $E3SMHOME/cime/tools/nccmp/nccmp.py \
 source deactivate
 ```
 
+# Create the regression cases
+
+The following script will create and setup the regression test cases for you. I call this script `create_regressions.sh`:
+
+```bash
+#!/bin/bash
+
+E3SM_HOME=~/ACME-ECP
+COMPILER=gnu
+MACH=summit-cpu
+PES=84x1
+RES=ne4_ne4
+PROJ=stf006
+
+CASE=sp1vfast2d_regression
+./create_newcase -compset FC5AV1C-H01A -case $CASE -compiler $COMPILER -mach $MACH -project $PROJ -pecount $PES -res $RES --handle-preexisting-dirs r || exit -1
+cd $CASE
+./xmlchange CAM_CONFIG_OPTS="-phys cam5 -use_SPCAM -crm_nx 16 -crm_ny 1 -crm_nx_rad 1 -crm_ny_rad 1 -crm_adv MPDATA -nlev 30 -crm_nz 28 -crm_dx 2000 -crm_dt 10 -microphys mg2 -SPCAM_microp_scheme sam1mom -cppdefs ' -DSP_DIR_NS -DSP_MCICA_RAD ' -rad rrtmg -chem none -pcols 16"
+./xmlchange ATM_NCPL=96,STOP_N=1
+./xmlchange CHARGE_ACCOUNT=$PROJ
+cat > user_nl_cam << 'eof'
+prescribed_aero_cycle_yr = 2000
+prescribed_aero_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+prescribed_aero_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+use_hetfrz_classnuc = .false.
+prescribed_aero_type = 'CYCLICAL'
+aerodep_flx_type = 'CYCLICAL'
+aerodep_flx_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+aerodep_flx_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+aerodep_flx_cycle_yr = 2000
+srf_flux_avg = 1
+use_crm_accel = .true.
+crm_accel_factor = 2.
+crm_accel_uv = .true.
+eof
+
+./case.setup
+
+cd ..
+
+CASE=sp1vfast3d_regression
+./create_newcase -compset FC5AV1C-H01A -case $CASE -compiler $COMPILER -mach $MACH -project $PROJ -pecount $PES -res $RES --handle-preexisting-dirs r || exit -1
+cd $CASE
+./xmlchange CAM_CONFIG_OPTS="-phys cam5 -use_SPCAM -crm_nx 4 -crm_ny 4 -crm_nx_rad 1 -crm_ny_rad 1 -crm_adv MPDATA -nlev 30 -crm_nz 28 -crm_dx 2000 -crm_dt 10 -microphys mg2 -SPCAM_microp_scheme sam1mom -cppdefs ' -DSP_DIR_NS -DSP_MCICA_RAD ' -rad rrtmg -chem none -pcols 16"
+./xmlchange ATM_NCPL=96,STOP_N=1
+./xmlchange CHARGE_ACCOUNT=$PROJ
+cat > user_nl_cam << 'eof'
+prescribed_aero_cycle_yr = 2000
+prescribed_aero_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+prescribed_aero_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+use_hetfrz_classnuc = .false.
+prescribed_aero_type = 'CYCLICAL'
+aerodep_flx_type = 'CYCLICAL'
+aerodep_flx_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+aerodep_flx_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+aerodep_flx_cycle_yr = 2000
+srf_flux_avg = 1
+use_crm_accel = .true.
+crm_accel_factor = 2.
+crm_accel_uv = .true.
+eof
+
+./case.setup
+```
+
+## Change regression compiler flags to `-O3`
+
+Once you run this script, you can then cd into the 2d and 3d regression case directories, and change `Macros.cmake` exactly like you did before to set the `DEBUG=FALSE` compiler flags to `-O3` to make the regressions run faster.
+
+## Run the regressions, and check the answers
+
+The following script will run the regressions and check the answer for you. You have the option to run them within an interactive batch job to ensure they run quickly, or you can submit them to the batch system because they have batch headers. I call this script `run_regressions.sh`
+
+```bash
+#!/bin/bash
+#BSUB -P stf006
+#BSUB -W 02:00
+#BSUB -nnodes 1
+#BSUB -J regression
+#BSUB -o regdim23.%J
+#BSUB -e regdim23.%J
+#BSUB -alloc_flags gpumps
+
+# Set your netcdf-capable python env here
+python_env=rrtmgp-env
+
+source $MODULESHOME/init/bash
+ulimit -s unlimited
+
+# Run 2D or 3D or both
+dim2=1
+dim3=1
+
+# Clean, build, and / or run the code
+clean=0
+build=1
+submit=1
+
+E3SM_HOME=~/ACME-ECP
+
+cd $E3SM_HOME/cime/scripts
+
+if [[ $dim2 -eq 1 ]]; then
+  CASE=sp1vfast2d_regression
+  if [ ! -d "$CASE" ]; then
+    echo "************* ERROR: 2D CASE DOES NOT EXIST *************"
+  else 
+    cd $CASE
+  fi
+  if [[ $clean  -eq 1 ]]; then
+    echo "************* CLEANING 2D CASE *************"
+    ./case.build --clean-all
+  fi
+  if [[ $build  -eq 1 ]]; then
+    echo "************* BUILDING 2D CASE *************"
+    ./case.build  || exit -1
+  fi
+  if [[ $submit -eq 1 ]]; then
+    echo "************* SUBMITTING 2D CASE *************"
+    ./case.submit --no-batch || exit -1
+    cp /gpfs/alpine/scratch/imn/stf006/e3sm/$CASE/run/$CASE.cam.r.0001-01-02-00000.nc .
+  fi
+  echo "************* DIFF'ING 2D *************"
+  module add python/3.7.0-anaconda3-5.3.0
+  source activate $python_env
+  python $E3SM_HOME/cime/tools/nccmp/nccmp3.py $E3SM_HOME/cime/scripts/sp1vfast2d_baseline/sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO0.nc \
+                                               $E3SM_HOME/cime/scripts/sp1vfast2d_baseline/sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO3.nc \
+                                               $E3SM_HOME/cime/scripts/sp1vfast2d_regression/sp1vfast2d_regression.cam.r.0001-01-02-00000.nc
+  source deactivate
+  module rm python
+  echo ""
+  
+  cd ..
+fi
+
+if [[ $dim3 -eq 1 ]]; then
+  CASE=sp1vfast3d_regression
+  if [ ! -d "$CASE" ]; then
+    echo "************* ERROR: 3D CASE DOES NOT EXIST *************"
+  else 
+    cd $CASE
+  fi
+  if [[ $clean  -eq 1 ]]; then
+    echo "************* CLEANING 3D CASE *************"
+    ./case.build --clean-all
+  fi
+  if [[ $build  -eq 1 ]]; then
+    echo "************* BUILDING 3D CASE *************"
+    ./case.build || exit -1
+  fi
+  if [[ $submit -eq 1 ]]; then
+    echo "************* SUBMITTING 3D CASE *************"
+    ./case.submit --no-batch || exit -1
+    cp /gpfs/alpine/scratch/imn/stf006/e3sm/$CASE/run/$CASE.cam.r.0001-01-02-00000.nc .
+  fi
+  echo "************* DIFF'ING 3D *************"
+  module add python/3.7.0-anaconda3-5.3.0
+  source activate rrtmgp-env
+  python $E3SM_HOME/cime/tools/nccmp/nccmp3.py $E3SM_HOME/cime/scripts/sp1vfast3d_baseline/sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc \
+                                               $E3SM_HOME/cime/scripts/sp1vfast3d_baseline/sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc \
+                                               $E3SM_HOME/cime/scripts/sp1vfast3d_regression/sp1vfast3d_regression.cam.r.0001-01-02-00000.nc
+  source deactivate
+  module rm python
+  echo ""
+fi
+```
 
