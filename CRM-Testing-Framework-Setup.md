@@ -1,11 +1,65 @@
 # Generate the baselines
 
 ## Create the baseline cases
+
+The following script, which I call `baselines.sh` will create the baseline cases for you
+
 ```bash
-asdf
+E3SM_HOME=~/ACME-ECP
+COMPILER=gnu
+MACH=summit-cpu
+PES=84x1
+RES=ne4_ne4
+PROJ=stf006
+
+CASE=sp1vfast2d_baseline
+./create_newcase -compset FC5AV1C-H01A -case $CASE -compiler $COMPILER -mach $MACH -project $PROJ -pecount $PES -res $RES --handle-preexisting-dirs r || exit -1
+cd $CASE
+./xmlchange CAM_CONFIG_OPTS="-phys cam5 -use_SPCAM -crm_nx 16 -crm_ny 1 -crm_nx_rad 1 -crm_ny_rad 1 -crm_adv MPDATA -nlev 30 -crm_nz 28 -crm_dx 2000 -crm_dt 10 -microphys mg2 -SPCAM_microp_scheme sam1mom -cppdefs ' -DSP_DIR_NS -DSP_MCICA_RAD ' -rad rrtmg -chem none -pcols 16"
+./xmlchange ATM_NCPL=96,STOP_N=1
+./xmlchange CHARGE_ACCOUNT=$PROJ
+cat > user_nl_cam << 'eof'
+prescribed_aero_cycle_yr = 2000
+prescribed_aero_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+prescribed_aero_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+use_hetfrz_classnuc = .false.
+prescribed_aero_type = 'CYCLICAL'
+aerodep_flx_type = 'CYCLICAL'
+aerodep_flx_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+aerodep_flx_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+aerodep_flx_cycle_yr = 2000
+srf_flux_avg = 1
+use_crm_accel = .true.
+crm_accel_factor = 2.
+crm_accel_uv = .true.
+eof
+
+cd ..
+
+CASE=sp1vfast3d_baseline
+./create_newcase -compset FC5AV1C-H01A -case $CASE -compiler $COMPILER -mach $MACH -project $PROJ -pecount $PES -res $RES --handle-preexisting-dirs r || exit -1
+cd $CASE
+./xmlchange CAM_CONFIG_OPTS="-phys cam5 -use_SPCAM -crm_nx 4 -crm_ny 4 -crm_nx_rad 1 -crm_ny_rad 1 -crm_adv MPDATA -nlev 30 -crm_nz 28 -crm_dx 2000 -crm_dt 10 -microphys mg2 -SPCAM_microp_scheme sam1mom -cppdefs ' -DSP_DIR_NS -DSP_MCICA_RAD ' -rad rrtmg -chem none -pcols 16"
+./xmlchange ATM_NCPL=96,STOP_N=1
+./xmlchange CHARGE_ACCOUNT=$PROJ
+cat > user_nl_cam << 'eof'
+prescribed_aero_cycle_yr = 2000
+prescribed_aero_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+prescribed_aero_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+use_hetfrz_classnuc = .false.
+prescribed_aero_type = 'CYCLICAL'
+aerodep_flx_type = 'CYCLICAL'
+aerodep_flx_datapath = '/gpfs/alpine/world-shared/csc190/e3sm/cesm/inputdata/atm/cam/chem/trop_mam/aero'
+aerodep_flx_file = 'mam3_1.9x2.5_L30_2000clim_c130319.nc'
+aerodep_flx_cycle_yr = 2000
+srf_flux_avg = 1
+use_crm_accel = .true.
+crm_accel_factor = 2.
+crm_accel_uv = .true.
+eof
 ```
 
-## Change compiler flags to -O0
+## Change compiler flags to `-O0`
 
 ```bash
 cd sp1vfast2d_baseline
@@ -83,5 +137,40 @@ To:
  99     set(LDFLAGS "${LDFLAGS}  -L$ENV{PNETCDF_PATH}/lib -lpnetcdf -L$ENV{HDF5_PATH}/lib -lhdf5_hl -lhdf5")
 100   endif()
 101 endif()
+```
+
+Now `cd ../sp1vfast3d_baseline` and do the exact same thing.
+
+## Compile and run the `-O0` code
+
+```bash
+cd ../sp1vfast2d_baseline; ./case.build; ./case.submit
+cd ../sp1vfast3d_baseline; ./case.build; ./case.submit
+```
+
+## Copy the `-O0` baselines to the case directories
+
+```bash
+cd ../sp1vfast2d_baseline
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast2d_baseline/run/sp1vfast2d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO0.nc
+cd ../sp1vfasted_baseline
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast3d_baseline/run/sp1vfast3d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc
+```
+
+## Change compiler flags to `-O3`
+
+Now go into the 2d and 3d directories, and change those same flags to `-O3` instead of `-O0`
+
+## **Clean**, compile and run the `-O3` code
+
+```bash
+cd ../sp1vfast2d_baseline
+./case.build --clean-all
+./case.build
+./case.submit
+cd ../sp1vfast3d_baseline
+./case.build --clean-all
+./case.build
+./case.submit
 ```
 
