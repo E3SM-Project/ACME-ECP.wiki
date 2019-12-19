@@ -395,7 +395,7 @@ if [[ $dim3 -eq 1 ]]; then
   fi
   echo "************* DIFF'ING 3D *************"
   module add python/3.7.0-anaconda3-5.3.0
-  source activate rrtmgp-env
+  source activate $python_env
   python $E3SM_HOME/cime/tools/nccmp/nccmp3.py $E3SM_HOME/cime/scripts/sp1vfast3d_baseline/sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc \
                                                $E3SM_HOME/cime/scripts/sp1vfast3d_baseline/sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc \
                                                $E3SM_HOME/cime/scripts/sp1vfast3d_regression/sp1vfast3d_regression.cam.r.0001-01-02-00000.nc
