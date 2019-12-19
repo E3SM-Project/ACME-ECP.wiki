@@ -319,7 +319,7 @@ The following script will run the regressions and check the answer for you. You 
 #BSUB -J regression
 #BSUB -o regdim23.%J
 #BSUB -e regdim23.%J
-#BSUB -alloc_flags gpumps
+#BSUB -alloc_flags smt2
 
 date
 
@@ -411,4 +411,4 @@ date
 
 The job output from this script will give you all of the diffs that are greater than the envelope. So from now on, all you need to do us run the `run_regressions.sh` script. I recommend not cleaning every time as it isn't usually necessary, and it increases the testing time.
 
-You will have to run the `run_regressions.sh` script a couple of times due to bugs in the CIME infrastructure that improperly handle `./case.submit --no-batch`, but after a couple of failures, the job will run correctly.
+You will have to run the `run_regressions.sh` script a couple of times due to bugs in the CIME infrastructure that improperly handle `./case.submit --no-batch` (causing it to fail after the build phase in the submission phase), but after a couple of failures, the job will run correctly.
