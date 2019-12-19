@@ -169,9 +169,11 @@ cd ../sp1vfast3d_baseline; ./case.build; ./case.submit
 
 ```bash
 cd ../sp1vfast2d_baseline
-cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast2d_baseline/run/sp1vfast2d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO0.nc
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast2d_baseline/run/sp1vfast2d_baseline.cam.r.0001-01-02-00000.nc \
+   ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO0.nc
 cd ../sp1vfasted_baseline
-cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast3d_baseline/run/sp1vfast3d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast3d_baseline/run/sp1vfast3d_baseline.cam.r.0001-01-02-00000.nc \
+   ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc
 ```
 
 ## Change compiler flags to `-O3`
@@ -195,9 +197,11 @@ cd ../sp1vfast3d_baseline
 
 ```bash
 cd ../sp1vfast2d_baseline
-cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast2d_baseline/run/sp1vfast2d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO3.nc
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast2d_baseline/run/sp1vfast2d_baseline.cam.r.0001-01-02-00000.nc \
+   ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO3.nc
 cd ../sp1vfasted_baseline
-cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast3d_baseline/run/sp1vfast3d_baseline.cam.r.0001-01-02-00000.nc ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc
+cp /gpfs/alpine/scratch/$USER/$PROJ/e3sm/sp1vfast3d_baseline/run/sp1vfast3d_baseline.cam.r.0001-01-02-00000.nc \
+   ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc
 ```
 
 # Create a netcdf-capable python environment
@@ -224,9 +228,13 @@ Note that you cannot have this loaded when you run `./case.*` scripts in E3SM be
 module load python/3.7.0-anaconda3-5.3.0
 source activate netcdf
 cd ../sp1vfast2d_baseline
-python $E3SMHOME/cime/tools/nccmp/nccmp.py ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO0.nc ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO3.nc
+python $E3SMHOME/cime/tools/nccmp/nccmp.py \
+       ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO0.nc \
+       ./sp1vfast2d_baseline.cam.r.0001-01-02-00000.optO3.nc
 cd ../sp1vfast3d_baseline
-python $E3SMHOME/cime/tools/nccmp/nccmp.py ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc
+python $E3SMHOME/cime/tools/nccmp/nccmp.py \
+       ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc \
+       ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc
 source deactivate
 ```
 
