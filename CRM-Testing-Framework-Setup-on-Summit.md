@@ -211,6 +211,7 @@ If you do not already have a netcdf environment with the netcdf4 module, you'll 
 ```bash
 module load python/3.7.0-anaconda3-5.3.0
 conda create -n netcdf python=3.7 openssl=1.1.1b numpy netcdf4 xarray
+module unload python
 ```
 
 You only need to create this once for all time, and from then on, you can load it with:
@@ -236,6 +237,7 @@ python $E3SMHOME/cime/tools/nccmp/nccmp.py \
        ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO0.nc \
        ./sp1vfast3d_baseline.cam.r.0001-01-02-00000.optO3.nc
 source deactivate
+module rm python
 ```
 
 # Create the regression cases
