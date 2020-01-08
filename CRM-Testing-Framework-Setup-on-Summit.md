@@ -2,13 +2,7 @@
 
 ## Create the baseline cases
 
-First, you need to checkout the branch that makes the GNU compiler work with the `summit-cpu` machine file:
-
-```
-git checkout mrnorman/machine-file/revive-gnu-summit-cpu
-```
-
-Also, for convenience, you'll want to specify your project on Summit and the root path for ACME-ECP with an environment variable, for example:
+For convenience, you'll want to specify your project on Summit and the root path for ACME-ECP with an environment variable, for example:
 
 ```
 export PROJ=cli115
