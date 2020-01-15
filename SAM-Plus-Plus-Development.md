@@ -61,8 +61,6 @@ Types map in the following manner between Fortran and C++
 | `double *var`  | `real(c_double) , dimension(*)` | ''                                              |
 | `bool   *var`  | `integer(c_bool), dimension(*)` | ''                                              |
 
-# Indexing the C++ code
-
 # Running the Regression Test
 
 To facilitate a fast C++ port, we chose to drive a standalone framework to test the answers in the model. Thus far, everything has been bit-for-bit the same while we're porting the work serially. This will change once we run the code in parallel, though. To run the regression test, you'll first need to set some environment variables.
