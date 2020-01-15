@@ -38,6 +38,86 @@ Regarding actually porting routines to C++, since we've placed pre-wrapped Views
 * Don't forget to add the interface to `cpp_interface_mod.F90`, to `use` that module in the context you're calling the routine, and to remove the Fortran reference to the routine.
   * E.g. `use adams_mod, only: adams` --> `use cpp_interface_mod`
 
+## An Example Conversion
+
+The `adams.F90` file is below:
+
+```fortran
+module adams_mod
+  use params, only: asyncid
+  implicit none
+contains
+  subroutine adams(ncrms)
+    !       Adams-Bashforth scheme
+    use vars
+    use params, only: crm_rknd
+    implicit none
+    integer, intent(in) :: ncrms
+    real(crm_rknd) dtdx, dtdy, dtdz, rhox, rhoy, rhoz
+    integer i,j,k,icrm
+
+    dtdx = dtn/dx
+    dtdy = dtn/dy
+
+    !$acc parallel loop collapse(4) async(asyncid)
+    do k=1,nzm
+      do j=1,ny
+        do i=1,nx
+          do icrm = 1 , ncrms
+            dtdz = dtn/dz(icrm)
+            rhox = rho(icrm,k)*dtdx
+            rhoy = rho(icrm,k)*dtdy
+            rhoz = rhow(icrm,k)*dtdz
+            dudt(icrm,i,j,k,nc) = u(icrm,i,j,k) + dt3(na) *(at*dudt(icrm,i,j,k,na)+bt*dudt(icrm,i,j,k,nb)+ct*dudt(icrm,i,j,k,nc))
+            dvdt(icrm,i,j,k,nc) = v(icrm,i,j,k) + dt3(na) *(at*dvdt(icrm,i,j,k,na)+bt*dvdt(icrm,i,j,k,nb)+ct*dvdt(icrm,i,j,k,nc))
+            dwdt(icrm,i,j,k,nc) = w(icrm,i,j,k) + dt3(na) *(at*dwdt(icrm,i,j,k,na)+bt*dwdt(icrm,i,j,k,nb)+ct*dwdt(icrm,i,j,k,nc))
+            u(icrm,i,j,k) = 0.5*(u(icrm,i,j,k)+dudt(icrm,i,j,k,nc)) * rhox
+            v(icrm,i,j,k) = 0.5*(v(icrm,i,j,k)+dvdt(icrm,i,j,k,nc)) * rhoy
+            misc(icrm,i,j,k) = 0.5*(w(icrm,i,j,k)+dwdt(icrm,i,j,k,nc))
+            w(icrm,i,j,k) = 0.5*(w(icrm,i,j,k)+dwdt(icrm,i,j,k,nc)) * rhoz
+          end do
+        end do
+      end do
+    end do
+  end subroutine adams
+end module adams_mod
+```
+
+This was ported to C++, and this is the resulting code:
+
+```C++
+#include "adams.h"
+
+extern "C" void adams() {
+  // Adams-Bashforth scheme
+  real dtdx = dtn/dx;
+  real dtdy = dtn/dy;
+
+  // for (int k=0; k<nzm; k++) {
+  //   for (int j=0; j<ny; j++) {
+  //     for (int i=0; i<nx; i++) {
+  //       for (int icrm=0; icrm<ncrms; icrm++) {
+  Kokkos::parallel_for( "adams" , nzm*ny*nx*ncrms , KOKKOS_LAMBDA (int iGlob) {
+    int k, j, i, icrm;
+    yakl::unpackIndices( iGlob , nzm , ny , nx , ncrms , k , j , i , icrm );
+    real dtdz = dtn/dz(icrm);
+    real rhox = rho (k,icrm)*dtdx;
+    real rhoy = rho (k,icrm)*dtdy;
+    real rhoz = rhow(k,icrm)*dtdz;
+    real utend = ( at*dudt(na-1,k,j,i,icrm) + bt*dudt(nb-1,k,j,i,icrm) + ct*dudt(nc-1,k,j,i,icrm) );
+    real vtend = ( at*dvdt(na-1,k,j,i,icrm) + bt*dvdt(nb-1,k,j,i,icrm) + ct*dvdt(nc-1,k,j,i,icrm) );
+    real wtend = ( at*dwdt(na-1,k,j,i,icrm) + bt*dwdt(nb-1,k,j,i,icrm) + ct*dwdt(nc-1,k,j,i,icrm) );
+    dudt(nc-1,k,j,i,icrm) = u(k,j+offy_u,i+offx_u,icrm) + dt3(na-1) * utend;
+    dvdt(nc-1,k,j,i,icrm) = v(k,j+offy_v,i+offx_v,icrm) + dt3(na-1) * vtend;
+    dwdt(nc-1,k,j,i,icrm) = w(k,j+offy_w,i+offx_w,icrm) + dt3(na-1) * wtend;
+    u   (k,j+offy_u,i+offx_u,icrm) = 0.5 * ( u(k,j+offy_u,i+offx_u,icrm) + dudt(nc-1,k,j,i,icrm) ) * rhox;
+    v   (k,j+offy_v,i+offx_v,icrm) = 0.5 * ( v(k,j+offy_v,i+offx_v,icrm) + dvdt(nc-1,k,j,i,icrm) ) * rhoy;
+    w   (k,j+offy_w,i+offx_w,icrm) = 0.5 * ( w(k,j+offy_w,i+offx_w,icrm) + dwdt(nc-1,k,j,i,icrm) ) * rhoz;
+    misc(k,j       ,i       ,icrm) = 0.5 * ( w(k,j+offy_w,i+offx_w,icrm) + dwdt(nc-1,k,j,i,icrm) );
+  }); 
+}
+```
+
 # Turn on Kokkos Debugging
 
 You'll find Kokkos debugging to be extremely helpful during development. It causes the code to run slower, but it tells you the exact line number where an illegal index occurs. To turn it on, set the environment variable `KOKKOS_DEBUG="yes"`.
