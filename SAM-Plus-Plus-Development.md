@@ -143,6 +143,8 @@ Types map in the following manner between Fortran and C++
 
 # Running the Regression Test
 
+Before running the tests, you'll need to load the git submodules. To do this, go to the root directory of the repo, and type `git submodule update --init`
+
 To facilitate a fast C++ port, we chose to drive a standalone framework to test the answers in the model. Thus far, everything has been bit-for-bit the same while we're porting the work serially. This will change once we run the code in parallel, though. To run the regression test, you'll first need to set some environment variables.
 
 ## Test Environment Variables
